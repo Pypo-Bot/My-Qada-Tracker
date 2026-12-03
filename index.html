@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Qada Salat Tracker — Menuju Lunas</title>
+    
+    <!-- PWA & Home Screen Meta Tags -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Qada Salat">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="Aplikasi pencatat dan pengingat cicilan Qada Salat 5 waktu hingga lunas.">
+
+    <!-- Inline App Icon (SVG Data URI) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M256 96c-48 0-88 32-104 76-28 12-48 40-48 72v136c0 18 14 32 32 32h240c18 0 32-14 32-32V244c0-32-20-60-48-72-16-44-56-76-104-76zm0 48c28 0 52 18 60 44H196c8-26 32-44 60-44zm-40 220v-72c0-22 18-40 40-40s40 18 40 40v72h-80z' fill='%23ffffff'/%3E%3Ccircle cx='380' cy='132' r='36' fill='%23fbbf24'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M256 96c-48 0-88 32-104 76-28 12-48 40-48 72v136c0 18 14 32 32 32h240c18 0 32-14 32-32V244c0-32-20-60-48-72-16-44-56-76-104-76zm0 48c28 0 52 18 60 44H196c8-26 32-44 60-44zm-40 220v-72c0-22 18-40 40-40s40 18 40 40v72h-80z' fill='%23ffffff'/%3E%3Ccircle cx='380' cy='132' r='36' fill='%23fbbf24'/%3E%3C/svg%3E">
+
+    <!-- Inline Web App Manifest -->
+    <link rel="manifest" id="pwa-manifest">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        arabic: ['Amiri', 'Traditional Arabic', 'serif']
+                    },
+                    colors: {
+                        emerald: {
+                            950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter & Amiri (for crisp Arabic script) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom scrollbar & mobile app feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            line-height: 2.1;
+            direction: rtl;
+        }
+        .progress-fill {
+            transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .btn-press:active {
+            transform: scale(0.96);
+        }
+        /* Safe area padding for iPhone notch/home bar */
+        .pb-safe {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        .nav-safe {
+            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-tight text-white leading-tight">Pejuang Lunas Qada</h1>
+                    <p class="text-[11px] text-emerald-400 font-medium" id="header-date">Memuat tanggal...</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openInstallModal()" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition btn-press" title="Cara Pasang di Layar Utama HP">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>Pasang HP</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-lg mx-auto px-4 pt-4 pb-safe">
+
+        <!-- Auto Backup Reminder Banner (Muncul tiap 25 qada atau belum backup > 14 hari) -->
+        <div id="backup-reminder-banner" class="hidden mb-4 bg-amber-950/60 border border-amber-500/40 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="p-2 bg-amber-500/20 rounded-xl text-amber-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </div>
+            <div class="flex-1">
+                <p class="text-xs font-bold text-amber-200">Amankan Progress 3 Tahunmu!</p>
+                <p class="text-[11px] text-amber-300/80 mt-0.5 leading-relaxed">Sudah cukup banyak salat yang kamu cicil. Yuk simpan salinan cadangan ke WA/Catatan biar 100% aman.</p>
+                <div class="mt-2 flex gap-2">
+                    <button onclick="switchTab('backup')" class="text-[11px] font-bold bg-amber-500 text-slate-950 px-3 py-1 rounded-lg btn-press">Backup Sekarang</button>
+                    <button onclick="dismissBackupBanner()" class="text-[11px] text-amber-300/70 px-2 py-1">Nanti Saja</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: TRACKER UTAMA ==================== -->
+        <section id="tab-tracker" class="space-y-4">
+            
+            <!-- Overall Progress Hero Card -->
+            <div class="bg-gradient-to-br from-emerald-900/80 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Total Utang Qada
+                        </span>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <h2 class="text-3xl font-extrabold text-white tracking-tight" id="total-remaining">3.700</h2>
+                            <span class="text-xs text-slate-400 font-medium">salat tersisa</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-extrabold text-emerald-400" id="total-percentage">0.0%</div>
+                        <div class="text-[11px] text-slate-400" id="total-completed-text">0 / 3.700 lunas</div>
+                    </div>
+                </div>
+
+                <!-- Overall Progress Bar -->
+                <div class="w-full h-3 bg-slate-800/90 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
+                    <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full progress-fill" style="width: 0%"></div>
+                </div>
+
+                <!-- Stats Grid: Hari Ini, Streak, Estimasi Lunas Total -->
+                <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-slate-800/80">
+                    <div class="bg-slate-950/50 rounded-2xl p-2.5 text-center border border-slate-800/60">
+                        <div class="text-[10px] text-slate-400 uppercase font-semibold">Hari Ini</div>
+                        <div class="text-base font-bold text-white mt-0.5" id="today-count">0 <span class="text-[10px] font-normal text-slate-400">waktu</span></div>
+                    </div>
+                    <div class="bg-slate-950/50 rounded-2xl p-2.5 text-center border border-slate-800/60">
+                        <div class="text-[10px] text-slate-400 uppercase font-semibold">Konsisten</div>
+                        <div class="text-base font-bold text-amber-400 mt-0.5" id="streak-count">0 <span class="text-[10px] font-normal text-slate-400">hari</span></div>
+                    </div>
+                    <div class="bg-slate-950/50 rounded-2xl p-2.5 text-center border border-slate-800/60">
+                        <div class="text-[10px] text-slate-400 uppercase font-semibold">Target Lunas</div>
+                        <div class="text-xs font-bold text-emerald-300 mt-1 leading-tight" id="overall-target-date">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Bundle Action: Paket 1 Hari Lengkap (+1 Semua Waktu) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex-1">
+                    <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                        <span>⚡ Setoran Harian Lengkap</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sudah qada 1 paket lengkap (Subuh s/d Isya) hari ini?</p>
+                </div>
+                <button onclick="addFullDayPackage()" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-lg shadow-emerald-950/60 transition btn-press flex items-center gap-1.5">
+                    <span>+1 Semua</span>
+                </button>
+            </div>
+
+            <!-- Individual 5 Prayers Cards Container -->
+            <div class="space-y-3" id="prayers-container">
+                <!-- Rendered dynamically by JS -->
+            </div>
+
+            <!-- Motivational Quote Card -->
+            <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 text-center">
+                <p class="text-xs italic text-slate-300 leading-relaxed" id="motivation-quote">
+                    "Amalan yang paling dicintai oleh Allah adalah amalan yang kontinu (istiqamah) walaupun itu sedikit."
+                </p>
+                <p class="text-[10px] text-emerald-400 font-semibold mt-1.5">— HR. Bukhari & Muslim</p>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 2: NIAT & PANDUAN QADA ==================== -->
+        <section id="tab-niat" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <span>📖 Niat & Panduan Qada Salat</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                    Salat yang terlewat di masa lalu wajib di-qada sesuai jumlah rakaat aslinya. Niat cukup di dalam hati bersamaan dengan Takbiratul Ihram, namun melafalkannya membantu kekhusyukan.
+                </p>
+                
+                <!-- Ringkasan Aturan Penting -->
+                <div class="mt-3 bg-emerald-950/40 border border-emerald-500/20 rounded-xl p-3 space-y-1.5 text-[11px] text-emerald-200">
+                    <div class="font-bold text-emerald-400">💡 Catatan Penting Qada Salat:</div>
+                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                        <li><strong>Waktu Bebas:</strong> Boleh dikerjakan kapan saja (siang atau malam), termasuk setelah Subuh atau setelah Ashar, karena mengganti salat wajib lebih utama daripada larangan salat sunnah.</li>
+                        <li><strong>Cara Praktis:</strong> Setiap selesai salat fardhu (misal selesai Dzuhur), langsung berdiri lagi untuk mengerjakan 1 salat Qada Dzuhur.</li>
+                        <li><strong>Subuh Tanpa Qunut Wajib:</strong> Qada Subuh tetap 2 rakaat. Qunut hukumnya sunnah (tidak wajib).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Niat Cards Container -->
+            <div class="space-y-3" id="niat-container">
+                <!-- Rendered dynamically by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: RIWAYAT & TARGET ==================== -->
+        <section id="tab-history" class="hidden space-y-4">
+            
+            <!-- Atur Ulang Target Awal -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-sm font-bold text-white">🎯 Sesuaikan Jumlah Target Awal</h2>
+                    <button onclick="toggleEditTargets()" id="btn-edit-targets" class="text-xs font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-lg">
+                        Ubah Target
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Jika suatu saat kamu menghitung ulang perkiraan utang salatmu, kamu bisa mengubah angka target awal di sini tanpa menghapus progress yang sudah dikerjakan.
+                </p>
+
+                <form id="edit-targets-form" onsubmit="saveEditedTargets(event)" class="hidden mt-4 space-y-3 pt-3 border-t border-slate-800">
+                    <div class="grid grid-cols-2 gap-3" id="target-inputs-grid">
+                        <!-- Generated via JS -->
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl btn-press">Simpan Target Baru</button>
+                        <button type="button" onclick="toggleEditTargets()" class="bg-slate-800 text-slate-300 text-xs font-semibold px-4 py-2.5 rounded-xl">Batal</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Riwayat Setoran Terakhir -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white">🕒 Riwayat Catatan Terbaru</h2>
+                    <span class="text-[11px] text-slate-400" id="history-total-logs">0 aktivitas</span>
+                </div>
+                <div id="history-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: BACKUP & KEAMANAN DATA ==================== -->
+        <section id="tab-backup" class="hidden space-y-4">
+            
+            <!-- Status Penyimpanan -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-4">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 bg-emerald-500/15 rounded-xl text-emerald-400 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Penyimpanan Otomatis Aktif</h2>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                            Setiap kali kamu menekan tombol <strong>+1 Qada</strong>, data langsung tersimpan permanen di memori HP-mu. Walau aplikasi ditutup, HP mati kehabisan baterai, atau di-restart, data <strong>tetap aman</strong>.
+                        </p>
+                        <div class="mt-2 text-[11px] text-emerald-400 font-medium" id="last-backup-info">
+                            Backup manual terakhir: Belum pernah
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metode 1: Copy Kode Backup (Paling Praktis untuk 3 Tahun) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">Rekomendasi Utama</span>
+                    <h3 class="text-sm font-bold text-white mt-1.5">1. Salin Kode Backup (Simpan ke WA / Catatan)</h3>
+                    <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                        Salin kode singkat di bawah ini lalu tempel (paste) ke <strong>Chat WhatsApp diri sendiri</strong>, <strong>Google Keep</strong>, atau <strong>Email</strong>. Jika 1-3 tahun lagi kamu ganti HP atau browser ter-reset, tinggal tempel kodenya di sini!
+                    </p>
+                </div>
+
+                <div class="relative">
+                    <textarea id="backup-code-display" readonly rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 focus:outline-none select-all"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="copyBackupCode()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 btn-press">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                        <span>Salin Kode</span>
+                    </button>
+                    <button onclick="downloadBackupFile()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 border border-slate-700 btn-press">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Unduh File .JSON</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Metode 2: Pulihkan Data (Restore) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div>
+                    <h3 class="text-sm font-bold text-white">2. Pulihkan Data (Restore)</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Punya kode backup dari WA/Catatan atau file <code class="text-emerald-400">.json</code>? Tempel kodenya atau pilih filenya di bawah ini untuk mengembalikan progressmu.
+                    </p>
+                </div>
+
+                <textarea id="restore-code-input" rows="3" placeholder="Tempel (paste) kode backup di sini..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-2.5 text-xs font-mono text-white placeholder-slate-600 focus:outline-none"></textarea>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="restoreFromCode()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl btn-press">
+                        Pulihkan dari Kode
+                    </button>
+                    <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 px-3 rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer btn-press">
+                        <span>Pilih File .JSON</span>
+                        <input type="file" accept=".json" onchange="restoreFromFile(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Mobile App Style) -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 nav-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-4 px-2 pt-1.5">
+            <button onclick="switchTab('tracker')" id="nav-tracker" class="nav-btn flex flex-col items-center justify-center py-1.5 text-emerald-400">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                <span class="text-[10px] font-bold">Tracker</span>
+            </button>
+
+            <button onclick="switchTab('niat')" id="nav-niat" class="nav-btn flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-200">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+                <span class="text-[10px] font-semibold">Niat & Panduan</span>
+            </button>
+
+            <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-200">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span class="text-[10px] font-semibold">Riwayat</span>
+            </button>
+
+            <button onclick="switchTab('backup')" id="nav-backup" class="nav-btn flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-200 relative">
+                <span id="nav-backup-dot" class="hidden absolute top-1.5 right-6 w-2 h-2 rounded-full bg-amber-400"></span>
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+                </svg>
+                <span class="text-[10px] font-semibold">Backup Data</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Toast Notification (with Undo button) -->
+    <div id="toast-box" class="fixed bottom-20 inset-x-4 max-w-md mx-auto z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div class="bg-slate-800 border border-emerald-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 pointer-events-auto">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <p id="toast-message" class="text-xs font-medium">Tersimpan!</p>
+            </div>
+            <button id="toast-undo-btn" onclick="undoLastAction()" class="hidden text-xs font-bold text-amber-400 hover:text-amber-300 px-2 py-1 rounded bg-slate-900/80 shrink-0">
+                Batal (Undo)
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal: Custom +N Qada Input -->
+    <div id="custom-add-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-white" id="custom-modal-title">Tambah Banyak Qada</h3>
+                <button onclick="closeCustomModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Masukkan jumlah salat qada yang baru saja kamu kerjakan sekaligus (misal saat waktu luang):</p>
+            <div class="grid grid-cols-4 gap-2">
+                <button type="button" onclick="submitCustomAdd(2)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs transition">+2</button>
+                <button type="button" onclick="submitCustomAdd(3)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs transition">+3</button>
+                <button type="button" onclick="submitCustomAdd(5)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs transition">+5</button>
+                <button type="button" onclick="submitCustomAdd(10)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs transition">+10</button>
+            </div>
+            <div class="flex gap-2">
+                <input type="number" id="custom-add-input" min="1" max="500" placeholder="Jumlah lain..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <button onclick="submitCustomInputValue()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Panduan Pasang di Home Screen HP -->
+    <div id="install-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <span>📱 Cara Pasang di Layar Utama HP</span>
+                </h3>
+                <button onclick="closeInstallModal()" class="text-slate-400 hover:text-white p-1 text-lg">✕</button>
+            </div>
+            
+            <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                <div class="bg-amber-950/50 border border-amber-500/30 rounded-xl p-3 text-amber-200">
+                    <strong>Penting:</strong> Pastikan kamu membuka file <code class="text-white">QadaTracker.html</code> ini menggunakan browser asli HP seperti <strong>Google Chrome</strong> (Android) atau <strong>Safari</strong> (iPhone), bukan dari browser bawaan WhatsApp/Telegram agar datanya tersimpan permanen!
+                </div>
+
+                <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800">
+                    <div class="font-bold text-emerald-400 mb-1">🤖 Untuk HP Android (Google Chrome):</div>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300">
+                        <li>Buka file ini di aplikasi <strong>Chrome</strong>.</li>
+                        <li>Ketuk ikon <strong>Titik Tiga (⋮)</strong> di pojok kanan atas layar.</li>
+                        <li>Pilih menu <strong>"Tambahkan ke Layar utama"</strong> (Add to Home screen).</li>
+                        <li>Beri nama <strong>"Qada Salat"</strong> lalu ketuk <strong>Tambah</strong>. Ikon aplikasi akan muncul di layar utama HP-mu!</li>
+                    </ol>
+                </div>
+
+                <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800">
+                    <div class="font-bold text-sky-400 mb-1">🍎 Untuk iPhone (Safari):</div>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300">
+                        <li>Buka halaman ini di browser <strong>Safari</strong>.</li>
+                        <li>Ketuk tombol <strong>Share (ikon kotak dengan panah ke atas)</strong> di bagian bawah layar.</li>
+                        <li>Geser ke bawah dan pilih <strong>"Add to Home Screen"</strong> (Tambah ke Layar Utama).</li>
+                        <li>Ketuk <strong>Add / Tambah</strong> di pojok kanan atas.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <button onclick="closeInstallModal()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs btn-press">
+                Siap, Mengerti!
+            </button>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // ==================== DATA & KONFIGURASI AWAL ====================
+        const STORAGE_KEY = 'qada_salat_tracker_v1';
+
+        const PRAYER_METADATA = [
+            {
+                id: 'subuh',
+                name: 'Subuh',
+                rakaat: 2,
+                defaultTarget: 750,
+                color: 'from-sky-500 to-cyan-400',
+                badgeColor: 'text-sky-400 bg-sky-950/70 border-sky-500/30',
+                arabic: 'أُصَلِّي فَرْضَ الصُّبْحِ رَكْعَتَيْنِ مُسْتَقْبِلَ الْقِبْلَةِ قَضَاءً لِلَّهِ تَعَالَى',
+                latin: 'Ushallii fardhash-shubhi rak’ataini mustaqbilal qiblati qadhaa’an lillaahi ta’aalaa.',
+                meaning: '“Aku berniat salat fardhu Subuh dua rakaat menghadap kiblat sebagai qada karena Allah Ta’ala.”'
+            },
+            {
+                id: 'dzuhur',
+                name: 'Dzuhur',
+                rakaat: 4,
+                defaultTarget: 450,
+                color: 'from-amber-500 to-yellow-400',
+                badgeColor: 'text-amber-400 bg-amber-950/70 border-amber-500/30',
+                arabic: 'أُصَلِّي فَرْضَ الظُّهْرِ أَرْبَعَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ قَضَاءً لِلَّهِ تَعَالَى',
+                latin: 'Ushallii fardhazh-zhuhri arba’a raka’aatin mustaqbilal qiblati qadhaa’an lillaahi ta’aalaa.',
+                meaning: '“Aku berniat salat fardhu Dzuhur empat rakaat menghadap kiblat sebagai qada karena Allah Ta’ala.”'
+            },
+            {
+                id: 'ashar',
+                name: 'Ashar',
+                rakaat: 4,
+                defaultTarget: 650,
+                color: 'from-orange-500 to-amber-400',
+                badgeColor: 'text-orange-400 bg-orange-950/70 border-orange-500/30',
+                arabic: 'أُصَلِّي فَرْضَ الْعَصْرِ أَرْبَعَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ قَضَاءً لِلَّهِ تَعَالَى',
+                latin: 'Ushallii fardhal-‘ashri arba’a raka’aatin mustaqbilal qiblati qadhaa’an lillaahi ta’aalaa.',
+                meaning: '“Aku berniat salat fardhu Ashar empat rakaat menghadap kiblat sebagai qada karena Allah Ta’ala.”'
+            },
+            {
+                id: 'maghrib',
+                name: 'Maghrib',
+                rakaat: 3,
+                defaultTarget: 900,
+                color: 'from-rose-500 to-pink-400',
+                badgeColor: 'text-rose-400 bg-rose-950/70 border-rose-500/30',
+                arabic: 'أُصَلِّي فَرْضَ الْمَغْرِبِ ثَلَاثَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ قَضَاءً لِلَّهِ تَعَالَى',
+                latin: 'Ushallii fardhal-maghribi tsalaatsa raka’aatin mustaqbilal qiblati qadhaa’an lillaahi ta’aalaa.',
+                meaning: '“Aku berniat salat fardhu Maghrib tiga rakaat menghadap kiblat sebagai qada karena Allah Ta’ala.”'
+            },
+            {
+                id: 'isya',
+                name: 'Isya',
+                rakaat: 4,
+                defaultTarget: 950,
+                color: 'from-indigo-500 to-purple-400',
+                badgeColor: 'text-indigo-400 bg-indigo-950/70 border-indigo-500/30',
+                arabic: 'أُصَلِّي فَرْضَ الْعِشَاءِ أَرْبَعَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ قَضَاءً لِلَّهِ تَعَالَى',
+                latin: 'Ushallii fardhal-‘isyaa’i arba’a raka’aatin mustaqbilal qiblati qadhaa’an lillaahi ta’aalaa.',
+                meaning: '“Aku berniat salat fardhu Isya empat rakaat menghadap kiblat sebagai qada karena Allah Ta’ala.”'
+            }
+        ];
+
+        const MOTIVATIONAL_QUOTES = [
+            { text: "“Amalan yang paling dicintai oleh Allah adalah amalan yang kontinu (istiqamah) walaupun itu sedikit.”", source: "HR. Bukhari & Muslim" },
+            { text: "“Barangsiapa lupa mengerjakan salat atau tertidur darinya, maka kaffarahnya adalah mengerjakannya ketika ia ingat.”", source: "HR. Muslim" },
+            { text: "“Perjalanan 3.700 rakaat dimulai dari 1 takbiratul ihram hari ini. Jangan menyerah sebelum lunas!”", source: "Semangat Pejuang Qada" },
+            { text: "“Allah tidak melihat seberapa cepat kamu selesai, tapi melihat kesungguhanmu bertaubat dan melunasinya tiap hari.”", source: "Muhasabah Diri" }
+        ];
+
+        // State Aplikasi
+        let appState = {
+            targets: { subuh: 750, dzuhur: 450, ashar: 650, maghrib: 900, isya: 950 },
+            completed: { subuh: 0, dzuhur: 0, ashar: 0, maghrib: 0, isya: 0 },
+            logs: [], // Array of { id, prayerId, amount, timestamp, dateStr }
+            lastBackupDate: null,
+            actionsSinceBackup: 0,
+            bannerDismissedAt: 0,
+            createdAt: new Date().toISOString()
+        };
+
+        let lastUndoSnapshot = null;
+        let currentCustomPrayerId = null;
+        let toastTimeout = null;
+
+        // ==================== STORAGE & INIT ====================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        targets: { ...appState.targets, ...(parsed.targets || {}) },
+                        completed: { ...appState.completed, ...(parsed.completed || {}) },
+                        logs: Array.isArray(parsed.logs) ? parsed.logs : []
+                    };
+                } else {
+                    saveState();
+                }
+            } catch (e) {
+                console.error("Gagal memuat data dari localStorage:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateBackupUI();
+            } catch (e) {
+                showToast("Peringatan: Memori penyimpanan browser penuh!");
+            }
+        }
+
+        function setupPWAManifest() {
+            const manifest = {
+                name: "Pejuang Lunas Qada Salat",
+                short_name: "Qada Salat",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#020617",
+                theme_color: "#0f172a",
+                description: "Aplikasi pencatat cicilan Qada Salat 5 waktu hingga lunas.",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M256 96c-48 0-88 32-104 76-28 12-48 40-48 72v136c0 18 14 32 32 32h240c18 0 32-14 32-32V244c0-32-20-60-48-72-16-44-56-76-104-76zm0 48c28 0 52 18 60 44H196c8-26 32-44 60-44zm-40 220v-72c0-22 18-40 40-40s40 18 40 40v72h-80z' fill='%23ffffff'/%3E%3Ccircle cx='380' cy='132' r='36' fill='%23fbbf24'/%3E%3C/svg%3E",
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], { type: 'application/json' });
+            const manifestURL = URL.createObjectURL(blob);
+            document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+        }
+
+        // ==================== DATE & PROJECTION HELPERS ====================
+        function getTodayDateString() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatIndoDate(dateObj, includeYear = true) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const d = dateObj.getDate();
+            const m = months[dateObj.getMonth()];
+            const y = dateObj.getFullYear();
+            return includeYear ? `${d} ${m} ${y}` : `${d} ${m}`;
+        }
+
+        function formatFullHeaderDate() {
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const now = new Date();
+            return `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+        }
+
+        // Menghitung proyeksi tanggal lunas jika konsisten 1 qada/hari untuk waktu tersebut
+        function calculateProjectedCompletion(remainingCount) {
+            if (remainingCount <= 0) {
+                return { text: "ALHAMDULILLAH LUNAS! 🎉", isDone: true };
+            }
+            const targetDate = new Date();
+            targetDate.setDate(targetDate.getDate() + remainingCount);
+            
+            const years = Math.floor(remainingCount / 365);
+            const months = Math.floor((remainingCount % 365) / 30);
+            let durationHint = "";
+            if (years > 0) {
+                durationHint = `(~${years} thn ${months} bln)`;
+            } else if (months > 0) {
+                durationHint = `(~${months} bln lagi)`;
+            } else {
+                durationHint = `(${remainingCount} hari lagi)`;
+            }
+
+            return {
+                text: `${formatIndoDate(targetDate)} ${durationHint}`,
+                shortDate: formatIndoDate(targetDate),
+                isDone: false
+            };
+        }
+
+        // Menghitung Streak (Hari Konsisten berturut-turut)
+        function calculateStreak() {
+            if (!appState.logs.length) return 0;
+            const uniqueDates = [...new Set(appState.logs.map(l => l.dateStr))].sort().reverse();
+            const today = getTodayDateString();
+            
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
+            // Streak aktif jika ada log hari ini atau kemarin
+            if (uniqueDates[0] !== today && uniqueDates[0] !== yesterday) {
+                return 0;
+            }
+
+            let streak = 1;
+            let currentCheck = new Date(uniqueDates[0] + 'T00:00:00');
+
+            for (let i = 1; i < uniqueDates.length; i++) {
+                currentCheck.setDate(currentCheck.getDate() - 1);
+                const expectedStr = `${currentCheck.getFullYear()}-${String(currentCheck.getMonth() + 1).padStart(2, '0')}-${String(currentCheck.getDate()).padStart(2, '0')}`;
+                if (uniqueDates[i] === expectedStr) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        // ==================== CORE ACTIONS (+1, -1, +N, UNDO) ====================
+        function recordQada(prayerId, amount = 1, silent = false) {
+            const meta = PRAYER_METADATA.find(p => p.id === prayerId);
+            if (!meta) return;
+
+            // Simpan snapshot untuk fitur Undo
+            lastUndoSnapshot = JSON.parse(JSON.stringify(appState));
+
+            const currentDone = appState.completed[prayerId] || 0;
+            const newDone = Math.max(0, currentDone + amount);
+            const actualDelta = newDone - currentDone;
+
+            if (actualDelta === 0) return;
+
+            appState.completed[prayerId] = newDone;
+            appState.actionsSinceBackup = (appState.actionsSinceBackup || 0) + Math.abs(actualDelta);
+
+            const now = new Date();
+            appState.logs.unshift({
+                id: Date.now() + Math.random().toString(36).substr(2, 5),
+                prayerId: prayerId,
+                prayerName: meta.name,
+                amount: actualDelta,
+                timestamp: now.toISOString(),
+                dateStr: getTodayDateString()
+            });
+
+            // Batasi maksimal 500 log terbaru agar ukuran penyimpanan tetap ringan bertahun-tahun
+            if (appState.logs.length > 500) {
+                appState.logs = appState.logs.slice(0, 500);
+            }
+
+            saveState();
+            renderAll();
+
+            if (!silent) {
+                const actionLabel = actualDelta > 0 ? `+${actualDelta} Qada ${meta.name}` : `${actualDelta} Qada ${meta.name}`;
+                const remaining = Math.max(0, appState.targets[prayerId] - newDone);
+                
+                if (remaining === 0 && actualDelta > 0) {
+                    showToast(`MasyaAllah! Qada ${meta.name} LUNAS 100%! 🎉`, true);
+                } else {
+                    showToast(`${actionLabel} dicatat (Sisa: ${remaining})`, true);
+                }
+            }
+        }
+
+        function addFullDayPackage() {
+            lastUndoSnapshot = JSON.parse(JSON.stringify(appState));
+            const now = new Date();
+            const todayStr = getTodayDateString();
+            let addedCount = 0;
+
+            PRAYER_METADATA.forEach(p => {
+                const target = appState.targets[p.id];
+                const done = appState.completed[p.id];
+                if (done < target) {
+                    appState.completed[p.id] = done + 1;
+                    appState.logs.unshift({
+                        id: Date.now() + Math.random().toString(36).substr(2, 5),
+                        prayerId: p.id,
+                        prayerName: p.name,
+                        amount: 1,
+                        timestamp: now.toISOString(),
+                        dateStr: todayStr
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                appState.actionsSinceBackup = (appState.actionsSinceBackup || 0) + addedCount;
+                if (appState.logs.length > 500) appState.logs = appState.logs.slice(0, 500);
+                saveState();
+                renderAll();
+                showToast(`Alhamdulillah! +1 Qada untuk ${addedCount} waktu dicatat.`, true);
+            } else {
+                showToast("Semua target qada sudah lunas!", false);
+            }
+        }
+
+        function undoLastAction() {
+            if (!lastUndoSnapshot) return;
+            appState = lastUndoSnapshot;
+            lastUndoSnapshot = null;
+            saveState();
+            renderAll();
+            hideToast();
+            showToast("Perubahan terakhir dibatalkan.", false);
+        }
+
+        // ==================== CUSTOM +N MODAL ====================
+        function openCustomModal(prayerId) {
+            const meta = PRAYER_METADATA.find(p => p.id === prayerId);
+            if (!meta) return;
+            currentCustomPrayerId = prayerId;
+            document.getElementById('custom-modal-title').textContent = `Tambah Qada ${meta.name}`;
+            document.getElementById('custom-add-input').value = '';
+            document.getElementById('custom-add-modal').classList.remove('hidden');
+        }
+
+        function closeCustomModal() {
+            document.getElementById('custom-add-modal').classList.add('hidden');
+            currentCustomPrayerId = null;
+        }
+
+        function submitCustomAdd(val) {
+            if (!currentCustomPrayerId) return;
+            recordQada(currentCustomPrayerId, val);
+            closeCustomModal();
+        }
+
+        function submitCustomInputValue() {
+            const input = document.getElementById('custom-add-input');
+            const val = parseInt(input.value, 10);
+            if (isNaN(val) || val <= 0) {
+                showToast("Masukkan angka minimal 1", false);
+                return;
+            }
+            submitCustomAdd(val);
+        }
+
+        // ==================== RENDERING UI ====================
+        function renderAll() {
+            renderSummary();
+            renderPrayerCards();
+            renderNiatCards();
+            renderHistory();
+            renderTargetInputs();
+            checkBackupReminder();
+        }
+
+        function renderSummary() {
+            let totalTarget = 0;
+            let totalDone = 0;
+            let maxRemainingDays = 0;
+
+            PRAYER_METADATA.forEach(p => {
+                const t = appState.targets[p.id] || 0;
+                const d = appState.completed[p.id] || 0;
+                const rem = Math.max(0, t - d);
+                totalTarget += t;
+                totalDone += Math.min(d, t);
+                if (rem > maxRemainingDays) maxRemainingDays = rem;
+            });
+
+            const totalRemaining = Math.max(0, totalTarget - totalDone);
+            const pct = totalTarget > 0 ? ((totalDone / totalTarget) * 100).toFixed(1) : 0;
+
+            document.getElementById('total-remaining').textContent = totalRemaining.toLocaleString('id-ID');
+            document.getElementById('total-percentage').textContent = `${pct}%`;
+            document.getElementById('total-completed-text').textContent = `${totalDone.toLocaleString('id-ID')} / ${totalTarget.toLocaleString('id-ID')} lunas`;
+            document.getElementById('overall-progress-bar').style.width = `${Math.min(100, pct)}%`;
+
+            // Hitung Qada hari ini
+            const todayStr = getTodayDateString();
+            const todayTotal = appState.logs
+                .filter(l => l.dateStr === todayStr)
+                .reduce((sum, item) => sum + item.amount, 0);
+            document.getElementById('today-count').innerHTML = `${Math.max(0, todayTotal)} <span class="text-[10px] font-normal text-slate-400">waktu</span>`;
+
+            // Streak
+            const streak = calculateStreak();
+            document.getElementById('streak-count').innerHTML = `${streak} <span class="text-[10px] font-normal text-slate-400">hari</span>`;
+
+            // Estimasi Lunas Keseluruhan (berdasarkan waktu salat dengan sisa terbanyak jika rutin 1x/hari)
+            const overallProj = calculateProjectedCompletion(maxRemainingDays);
+            document.getElementById('overall-target-date').textContent = overallProj.isDone ? 'LUNAS!' : overallProj.shortDate;
+        }
+
+        function renderPrayerCards() {
+            const container = document.getElementById('prayers-container');
+            container.innerHTML = '';
+
+            PRAYER_METADATA.forEach(p => {
+                const target = appState.targets[p.id] || 0;
+                const done = appState.completed[p.id] || 0;
+                const remaining = Math.max(0, target - done);
+                const pct = target > 0 ? Math.min(100, (done / target) * 100) : 100;
+                const proj = calculateProjectedCompletion(remaining);
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800/90 rounded-2xl p-4 shadow-md transition hover:border-slate-700';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-base font-bold text-white">${p.name}</h3>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${p.badgeColor}">
+                                    ${p.rakaat} Rakaat
+                                </span>
+                            </div>
+                            <div class="mt-1 flex items-center gap-2 text-xs">
+                                <span class="text-slate-400">Selesai: <strong class="text-emerald-400">${done.toLocaleString('id-ID')}</strong></span>
+                                <span class="text-slate-600">•</span>
+                                <span class="text-slate-400">Sisa: <strong class="text-white">${remaining.toLocaleString('id-ID')}</strong> <span class="text-[11px] text-slate-500">/ ${target.toLocaleString('id-ID')}</span></span>
+                            </div>
+                        </div>
+
+                        <!-- Action Controls -->
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="recordQada('${p.id}', -1)" ${done <= 0 ? 'disabled' : ''} class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 font-bold text-sm flex items-center justify-center border border-slate-700/70 btn-press" title="Kurangi 1">
+                                -1
+                            </button>
+                            <button onclick="openCustomModal('${p.id}')" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-xs flex items-center justify-center border border-slate-700/70 btn-press" title="Tambah banyak sekaligus">
+                                +N
+                            </button>
+                            <button onclick="recordQada('${p.id}', 1)" class="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1 shadow-md shadow-emerald-950/60 btn-press">
+                                <span>+1 Qada</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar di bawah tiap waktu -->
+                    <div class="mt-3.5">
+                        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                            <div class="h-full bg-gradient-to-r ${p.color} rounded-full progress-fill" style="width: ${pct.toFixed(1)}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-1.5 text-[11px]">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <span>🎯 Target lunas (1x/hari):</span>
+                                <strong class="${proj.isDone ? 'text-emerald-400' : 'text-slate-200'}">${proj.text}</strong>
+                            </span>
+                            <span class="font-bold text-slate-300">${pct.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderNiatCards() {
+            const container = document.getElementById('niat-container');
+            container.innerHTML = '';
+
+            PRAYER_METADATA.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r ${p.color}"></span>
+                            <h3 class="text-sm font-bold text-white">Niat Qada Salat ${p.name}</h3>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-400">${p.rakaat} Rakaat</span>
+                    </div>
+
+                    <p class="arabic-text text-xl text-right text-emerald-200 py-1 px-2 bg-slate-950/60 rounded-xl border border-slate-800/60">
+                        ${p.arabic}
+                    </p>
+
+                    <div class="space-y-1">
+                        <p class="text-xs font-semibold text-amber-300/90 italic">${p.latin}</p>
+                        <p class="text-xs text-slate-300 leading-relaxed">${p.meaning}</p>
+                    </div>
+
+                    <div class="pt-1 flex justify-end">
+                        <button onclick="recordQada('${p.id}', 1)" class="text-[11px] font-bold bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 px-3 py-1.5 rounded-lg transition btn-press">
+                            ✓ Selesai Qada ${p.name} (+1)
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const totalLogsEl = document.getElementById('history-total-logs');
+            totalLogsEl.textContent = `${appState.logs.length} aktivitas tercatat`;
+
+            if (appState.logs.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 text-slate-500 text-xs">
+                        Belum ada catatan qada. Yuk mulai cicil salat pertamamu hari ini!
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = appState.logs.slice(0, 60).map(log => {
+                const dateObj = new Date(log.timestamp);
+                const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const dateDisplay = formatIndoDate(dateObj, true);
+                const isPositive = log.amount > 0;
+
+                return `
+                    <div class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 px-3 py-2.5 rounded-xl">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg ${isPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'} font-bold text-xs flex items-center justify-center">
+                                ${isPositive ? '+' + log.amount : log.amount}
+                            </span>
+                            <div>
+                                <div class="text-xs font-bold text-white">Qada ${log.prayerName}</div>
+                                <div class="text-[10px] text-slate-400">${dateDisplay} • Pukul ${timeStr}</div>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-medium text-slate-500">Tersimpan</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== EDIT TARGETS ====================
+        function renderTargetInputs() {
+            const grid = document.getElementById('target-inputs-grid');
+            grid.innerHTML = PRAYER_METADATA.map(p => `
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">${p.name}</label>
+                    <input type="number" id="input-target-${p.id}" value="${appState.targets[p.id]}" min="1" max="50000" required
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            `).join('');
+        }
+
+        function toggleEditTargets() {
+            const form = document.getElementById('edit-targets-form');
+            form.classList.toggle('hidden');
+            renderTargetInputs();
+        }
+
+        function saveEditedTargets(e) {
+            e.preventDefault();
+            PRAYER_METADATA.forEach(p => {
+                const val = parseInt(document.getElementById(`input-target-${p.id}`).value, 10);
+                if (!isNaN(val) && val > 0) {
+                    appState.targets[p.id] = val;
+                }
+            });
+            saveState();
+            renderAll();
+            toggleEditTargets();
+            showToast("Target awal berhasil diperbarui!", false);
+        }
+
+        // ==================== BACKUP & RESTORE ====================
+        function generateBackupString() {
+            // Encode state ke Base64 agar ringkas untuk di-paste di WA/Keep
+            const payload = {
+                v: 1,
+                t: appState.targets,
+                c: appState.completed,
+                l: appState.logs.slice(0, 100), // Simpan 100 log terakhir agar kode tidak kepanjangan di WA
+                d: new Date().toISOString()
+            };
+            const jsonStr = JSON.stringify(payload);
+            return btoa(unescape(encodeURIComponent(jsonStr)));
+        }
+
+        function updateBackupUI() {
+            const codeBox = document.getElementById('backup-code-display');
+            if (codeBox) {
+                codeBox.value = generateBackupString();
+            }
+            const lastInfo = document.getElementById('last-backup-info');
+            if (lastInfo && appState.lastBackupDate) {
+                const d = new Date(appState.lastBackupDate);
+                lastInfo.textContent = `Backup manual terakhir: ${formatIndoDate(d, true)} (${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
+            }
+        }
+
+        function copyBackupCode() {
+            const textarea = document.getElementById('backup-code-display');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                markBackupSuccess();
+                showToast("Kode backup disalin! Silakan paste ke WA atau Catatan.", false);
+            } catch (err) {
+                showToast("Gagal menyalin otomatis, silakan salin manual dari kotak teks.", false);
+            }
+        }
+
+        function downloadBackupFile() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = getTodayDateString();
+            a.href = url;
+            a.download = `Backup_Qada_Salat_${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            markBackupSuccess();
+            showToast("File backup .JSON berhasil diunduh!", false);
+        }
+
+        function markBackupSuccess() {
+            appState.lastBackupDate = new Date().toISOString();
+            appState.actionsSinceBackup = 0;
+            saveState();
+            checkBackupReminder();
+        }
+
+        function restoreFromCode() {
+            const rawCode = document.getElementById('restore-code-input').value.trim();
+            if (!rawCode) {
+                showToast("Tempel kode backup terlebih dahulu!", false);
+                return;
+            }
+            try {
+                const decodedStr = decodeURIComponent(escape(atob(rawCode)));
+                const parsed = JSON.parse(decodedStr);
+                
+                if (parsed.t && parsed.c) {
+                    appState.targets = { ...appState.targets, ...parsed.t };
+                    appState.completed = { ...appState.completed, ...parsed.c };
+                    if (Array.isArray(parsed.l)) appState.logs = parsed.l;
+                    saveState();
+                    renderAll();
+                    document.getElementById('restore-code-input').value = '';
+                    showToast("Alhamdulillah! Data berhasil dipulihkan dari kode!", false);
+                    switchTab('tracker');
+                } else {
+                    throw new Error("Format tidak valid");
+                }
+            } catch (e) {
+                showToast("Kode backup tidak valid atau terpotong. Pastikan semua huruf tersalin.", false);
+            }
+        }
+
+        function restoreFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.targets && parsed.completed) {
+                        appState = { ...appState, ...parsed };
+                        saveState();
+                        renderAll();
+                        showToast("Data berhasil dipulihkan dari file .JSON!", false);
+                        switchTab('tracker');
+                    } else if (parsed.t && parsed.c) {
+                        appState.targets = parsed.t;
+                        appState.completed = parsed.c;
+                        saveState();
+                        renderAll();
+                        showToast("Data berhasil dipulihkan!", false);
+                        switchTab('tracker');
+                    } else {
+                        throw new Error("Struktur file tidak dikenali");
+                    }
+                } catch (err) {
+                    showToast("File tidak valid. Pastikan memilih file backup Qada Salat.", false);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function checkBackupReminder() {
+            const banner = document.getElementById('backup-reminder-banner');
+            const navDot = document.getElementById('nav-backup-dot');
+            const needBackup = (appState.actionsSinceBackup || 0) >= 25;
+
+            if (needBackup && (appState.actionsSinceBackup - (appState.bannerDismissedAt || 0)) >= 25) {
+                banner.classList.remove('hidden');
+                navDot.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+                if (!needBackup) navDot.classList.add('hidden');
+            }
+        }
+
+        function dismissBackupBanner() {
+            appState.bannerDismissedAt = appState.actionsSinceBackup || 0;
+            saveState();
+            document.getElementById('backup-reminder-banner').classList.add('hidden');
+        }
+
+        // ==================== NAVIGATION & MODALS ====================
+        function switchTab(tabName) {
+            const tabs = ['tracker', 'niat', 'history', 'backup'];
+            tabs.forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    sec.classList.remove('hidden');
+                    nav.classList.remove('text-slate-400');
+                    nav.classList.add('text-emerald-400');
+                } else {
+                    sec.classList.add('hidden');
+                    nav.classList.add('text-slate-400');
+                    nav.classList.remove('text-emerald-400');
+                }
+            });
+            if (tabName === 'backup') updateBackupUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openInstallModal() {
+            document.getElementById('install-modal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.add('hidden');
+        }
+
+        function showToast(msg, canUndo = false) {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-message');
+            const undoBtn = document.getElementById('toast-undo-btn');
+
+            msgEl.textContent = msg;
+            if (canUndo && lastUndoSnapshot) {
+                undoBtn.classList.remove('hidden');
+            } else {
+                undoBtn.classList.add('hidden');
+            }
+
+            box.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(hideToast, 4000);
+        }
+
+        function hideToast() {
+            const box = document.getElementById('toast-box');
+            box.classList.add('opacity-0', 'translate-y-4');
+        }
+
+        // ==================== STARTUP ====================
+        window.onload = function() {
+            setupPWAManifest();
+            loadState();
+            
+            document.getElementById('header-date').textContent = formatFullHeaderDate();
+            
+            // Pilih kutipan motivasi acak
+            const quote = MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
+            document.getElementById('motivation-quote').textContent = quote.text;
+            document.getElementById('motivation-quote').nextElementSibling.textContent = `— ${quote.source}`;
+
+            renderAll();
+        };
+    </script>
+</body>
+</html>
